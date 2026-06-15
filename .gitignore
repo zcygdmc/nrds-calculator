@@ -1,0 +1,19 @@
+# 数据和分析文件（不公开）
+datamice.csv
+NRDS_analysis.R
+*.xlsx
+*.doc
+*.pdf
+*.png
+*.txt
+*.csv
+!index.html
+# R相关
+*.R
+*.RData
+*.Rhistory
+*.Rproj
+# 系统文件
+.claude/
+.DS_Store
+Thumbs.db

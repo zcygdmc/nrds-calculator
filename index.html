@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NRDS 风险预测计算器 | 新生儿呼吸窘迫综合征</title>
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --card-bg: #ffffff;
+    --primary: #1a73e8;
+    --primary-dark: #1557b0;
+    --danger: #d93025;
+    --warning: #e37400;
+    --safe: #188038;
+    --text: #202124;
+    --text-secondary: #5f6368;
+    --border: #e0e0e0;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.06);
+    --radius: 12px;
+    --transition: 0.2s ease;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #e8edf5 0%, #dce3ed 30%, #e2e8f0 60%, #dde4ef 100%);
+    min-height: 100vh;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 28px 20px 20px;
+  }
+  .header h1 {
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: #1a1a2e;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+  .header .subtitle {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+  .header .badge-row {
+    margin-top: 10px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+  .badge .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .badge .dot.green { background: var(--safe); }
+  .badge .dot.blue { background: var(--primary); }
+
+  /* Layout */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 768px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px;
+    border: 1px solid var(--border);
+    transition: box-shadow var(--transition);
+  }
+  .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+  .card-header {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #1a1a2e;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #e8edf5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-header .icon { font-size: 1.2rem; }
+
+  /* Form */
+  .form-group {
+    margin-bottom: 16px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 4px;
+  }
+  .form-group .unit {
+    font-weight: 400;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+  }
+  .form-group .desc {
+    font-size: 0.75rem;
+    color: #999;
+    margin-bottom: 4px;
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  input[type="number"] {
+    flex: 1;
+    padding: 10px 14px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: border-color var(--transition), box-shadow var(--transition);
+    background: #fafbfc;
+    min-width: 0;
+  }
+  input[type="number"]:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(26,115,232,0.12);
+    background: #fff;
+  }
+  input[type="number"].invalid {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(217,48,37,0.1);
+  }
+  .unit-tag {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    min-width: 60px;
+    text-align: right;
+  }
+
+  /* Radio / Toggle for PS */
+  .toggle-group {
+    display: flex;
+    gap: 0;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    overflow: hidden;
+    width: 100%;
+  }
+  .toggle-group input { display: none; }
+  .toggle-group label {
+    flex: 1;
+    text-align: center;
+    padding: 10px 0;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+    background: #fafbfc;
+    color: #666;
+    user-select: none;
+  }
+  .toggle-group input:checked + label {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 600;
+  }
+  .toggle-group label:first-of-type { border-right: 2px solid #e0e0e0; }
+  .toggle-group input:checked + label:first-of-type { border-right-color: var(--primary); }
+
+  /* Button */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 11px 24px;
+    border-radius: 8px;
+    font-size: 0.93rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all var(--transition);
+    font-family: inherit;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    width: 100%;
+  }
+  .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(26,115,232,0.3); }
+  .btn-secondary {
+    background: #fff;
+    color: var(--primary);
+    border: 2px solid var(--primary);
+    width: 100%;
+  }
+  .btn-secondary:hover { background: #e8f0fe; }
+  .btn-sm {
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    border-radius: 6px;
+  }
+  .btn-outline {
+    background: #fff;
+    border: 1px solid #ccc;
+    color: #666;
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all var(--transition);
+  }
+  .btn-outline:hover { border-color: #999; color: #333; }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  /* Result card */
+  .result-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .result-big {
+    text-align: center;
+    padding: 20px;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, #f8faff 0%, #eef2ff 100%);
+    border: 2px solid #d2e3fc;
+  }
+  .result-big .prob {
+    font-size: 3.4rem;
+    font-weight: 800;
+    color: #1a1a2e;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .result-big .prob-unit {
+    font-size: 1.2rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .result-big .risk-label {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 5px 20px;
+    border-radius: 20px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .risk-high {
+    background: #fce8e6;
+    color: #c5221f;
+    border: 1.5px solid #f5c6c0;
+  }
+  .risk-moderate {
+    background: #fef7e0;
+    color: #e37400;
+    border: 1.5px solid #feefc3;
+  }
+  .risk-low {
+    background: #e6f4ea;
+    color: #137333;
+    border: 1.5px solid #ceead6;
+  }
+
+  /* Gauge */
+  .gauge-container {
+    margin: 8px 0 4px;
+  }
+  .gauge-bar {
+    position: relative;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(to right, #34a853 0%, #fbbc04 50%, #ea4335 100%);
+    overflow: visible;
+  }
+  .gauge-marker {
+    position: absolute;
+    top: -6px;
+    width: 22px;
+    height: 22px;
+    background: #1a1a2e;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+    transform: translateX(-50%);
+    transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .gauge-cutoff {
+    position: absolute;
+    top: 14px;
+    font-size: 0.7rem;
+    color: #999;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  .gauge-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: #999;
+    margin-top: 6px;
+  }
+
+  /* Model info */
+  .model-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .model-item {
+    background: #f8fafc;
+    border: 1px solid #e8edf5;
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-align: center;
+  }
+  .model-item .val {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #1a1a2e;
+  }
+  .model-item .lbl {
+    font-size: 0.73rem;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  /* Variable contributions */
+  .contrib-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .contrib-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+  }
+  .contrib-item .vname {
+    width: 70px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+  .contrib-item .vbar-bg {
+    flex: 1;
+    height: 8px;
+    background: #e8edf5;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .contrib-item .vbar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--primary);
+    transition: width 0.4s ease;
+  }
+  .contrib-item .vval {
+    width: 55px;
+    text-align: right;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+
+  /* History table */
+  .full-width { grid-column: 1 / -1; }
+  @media (max-width: 768px) { .full-width { grid-column: 1; } }
+
+  .table-wrap {
+    overflow-x: auto;
+    margin-top: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+  }
+  table th {
+    background: #f8fafc;
+    padding: 10px 12px;
+    text-align: center;
+    font-weight: 600;
+    color: #555;
+    border-bottom: 2px solid #e0e0e0;
+    white-space: nowrap;
+  }
+  table td {
+    padding: 9px 12px;
+    text-align: center;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  table tbody tr:hover { background: #f8faff; }
+  .badge-sm {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 30px;
+    color: #bbb;
+    font-size: 0.9rem;
+  }
+
+  /* Disclaimer */
+  .disclaimer {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 0.78rem;
+    color: #aaa;
+    line-height: 1.7;
+  }
+  .disclaimer strong { color: #888; }
+
+  /* Tooltip */
+  .info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #e0e0e0;
+    color: #666;
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: help;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  /* Print styles */
+  @media print {
+    body { background: #fff; }
+    .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+    .btn, .btn-row { display: none; }
+    .header { padding-top: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>NRDS 风险预测计算器</h1>
+    <div class="subtitle">新生儿呼吸窘迫综合征（Neonatal Respiratory Distress Syndrome）— 基于LASSO-Logistic回归模型的临床预测工具</div>
+    <div class="badge-row">
+      <div class="badge"><span class="dot blue"></span> AUC = 0.9225</div>
+      <div class="badge"><span class="dot green"></span> 灵敏度 96.0% | 特异度 75.0%</div>
+      <div class="badge">截断值 20.4%</div>
+      <div class="badge">n = 122</div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main-grid">
+
+    <!-- Input Card -->
+    <div class="card">
+      <div class="card-header"><span class="icon">📋</span> 数据输入</div>
+
+      <div class="form-group">
+        <label>体重（Weight）<span class="unit">— kg</span></label>
+        <div class="desc">新生儿出生体重，范围 0.5–6.0 kg</div>
+        <input type="number" id="weight" placeholder="例：2.50" step="0.01" min="0.5" max="6" autofocus>
+      </div>
+
+      <div class="form-group">
+        <label>肺表面活性物质（PS）<span class="info-icon" title="是否使用肺表面活性物质治疗">?</span></label>
+        <div class="desc">0 = 未使用，1 = 已使用</div>
+        <div class="toggle-group" id="ps-group">
+          <input type="radio" name="ps" id="ps0" value="0" checked>
+          <label for="ps0">否（0）</label>
+          <input type="radio" name="ps" id="ps1" value="1">
+          <label for="ps1">是（1）</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>吸入氧浓度（FIO₂）<span class="unit">— %</span></label>
+        <div class="desc">范围 21–100%</div>
+        <input type="number" id="fio2" placeholder="例：40" step="0.1" min="21" max="100">
+      </div>
+
+      <div class="form-group">
+        <label>白细胞计数（WBC）<span class="unit">— ×10⁹/L</span></label>
+        <div class="desc">范围 1–50 ×10⁹/L</div>
+        <input type="number" id="wbc" placeholder="例：12.0" step="0.01" min="1" max="50">
+      </div>
+
+      <!-- Optional fields toggle -->
+      <details style="margin-bottom: 8px;">
+        <summary style="cursor:pointer; font-size:0.85rem; color:var(--text-secondary); font-weight:500; padding:4px 0;">
+          辅助信息（选填）
+        </summary>
+        <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f0f0;">
+          <div class="form-group">
+            <label>胎龄（Age）<span class="unit">— 周</span></label>
+            <input type="number" id="age" placeholder="例：34" step="0.1" min="22" max="42">
+          </div>
+          <div class="form-group">
+            <label>性别（Sex）</label>
+            <div class="toggle-group" style="width:100%;">
+              <input type="radio" name="sex" id="sex_m" value="1">
+              <label for="sex_m">男</label>
+              <input type="radio" name="sex" id="sex_f" value="0">
+              <label for="sex_f">女</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>分娩方式（Delivery）</label>
+            <div class="toggle-group" style="width:100%;">
+              <input type="radio" name="delivery" id="del_v" value="0">
+              <label for="del_v">阴道分娩</label>
+              <input type="radio" name="delivery" id="del_c" value="1">
+              <label for="del_c">剖宫产</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Apgar 1分钟评分</label>
+            <input type="number" id="apgar1" placeholder="例：7" step="1" min="0" max="10">
+          </div>
+          <div class="form-group">
+            <label>Apgar 5分钟评分</label>
+            <input type="number" id="apgar5" placeholder="例：9" step="1" min="0" max="10">
+          </div>
+        </div>
+      </details>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="calculate()">计算风险概率</button>
+        <button class="btn btn-secondary" onclick="resetForm()">重置</button>
+      </div>
+      <div style="margin-top:6px; text-align:center;">
+        <button class="btn-outline" onclick="saveRecord()">📝 保存至记录</button>
+      </div>
+    </div>
+
+    <!-- Result Card -->
+    <div class="card" id="result-card">
+      <div class="card-header"><span class="icon">📊</span> 预测结果</div>
+
+      <div id="result-placeholder" class="empty-state" style="padding:50px 20px;">
+        <div style="font-size:3rem; margin-bottom:8px;">🧮</div>
+        <div>请在左侧输入变量值后<br>点击"计算风险概率"</div>
+      </div>
+
+      <div id="result-content" style="display:none;">
+        <div class="result-big">
+          <div style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:4px;">NRDS 预测概率</div>
+          <span class="prob" id="prob-value">--</span><span class="prob-unit">%</span>
+          <div><span class="risk-label" id="risk-label">--</span></div>
+        </div>
+
+        <div class="gauge-container">
+          <div class="gauge-bar">
+            <div class="gauge-marker" id="gauge-marker" style="left: 0%;"></div>
+            <div class="gauge-cutoff" id="gauge-cutoff" style="left: 20.4%;">截断 20.4%</div>
+          </div>
+          <div class="gauge-labels">
+            <span>0%</span><span>低风险</span><span>50%</span><span>高风险</span><span>100%</span>
+          </div>
+        </div>
+
+        <div style="font-size:0.82rem; color:var(--text-secondary); margin-top:4px;">
+          <strong>线性预测值（LP）：</strong><span id="lp-value">--</span>
+        </div>
+
+        <!-- Variable contributions -->
+        <div style="margin-top: 10px;">
+          <div style="font-size:0.8rem; font-weight:600; color:#555; margin-bottom:6px;">各变量贡献（β·X）</div>
+          <div class="contrib-list" id="contrib-list"></div>
+        </div>
+
+        <!-- Model summary -->
+        <div class="model-grid" style="margin-top:14px;">
+          <div class="model-item">
+            <div class="val" id="m-sens">96.0%</div>
+            <div class="lbl">灵敏度</div>
+          </div>
+          <div class="model-item">
+            <div class="val" id="m-spec">75.0%</div>
+            <div class="lbl">特异度</div>
+          </div>
+          <div class="model-item">
+            <div class="val" id="m-ppv">--</div>
+            <div class="lbl">阳性预测值*</div>
+          </div>
+          <div class="model-item">
+            <div class="val" id="m-npv">--</div>
+            <div class="lbl">阴性预测值*</div>
+          </div>
+        </div>
+        <div style="font-size:0.7rem; color:#aaa; margin-top:4px;">* 基于训练集整体性能估算</div>
+      </div>
+    </div>
+
+    <!-- History Card (full width) -->
+    <div class="card full-width">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <div><span class="icon">📜</span> 患者记录</div>
+        <button class="btn-outline" onclick="clearHistory()">清空记录</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>时间</th>
+              <th>体重 (kg)</th>
+              <th>PS</th>
+              <th>FIO₂ (%)</th>
+              <th>WBC (×10⁹/L)</th>
+              <th>预测概率</th>
+              <th>风险等级</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="history-body">
+            <tr><td colspan="9" class="empty-state">暂无记录，输入数据并点击"保存至记录"</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Model Info Card -->
+    <div class="card full-width">
+      <div class="card-header"><span class="icon">🔬</span> 模型信息</div>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+        <div>
+          <h4 style="font-size:0.88rem; margin-bottom:8px; color:#555;">Logistic 回归公式</h4>
+          <div style="background:#f8fafc; border-radius:8px; padding:14px; font-size:0.82rem; font-family:'Courier New', monospace; line-height:1.8; overflow-x:auto;">
+            LP = -9.1269 + 0.7917 × 体重 + 2.0296 × PS + 0.1398 × FIO₂ + 0.1309 × WBC<br>
+            P(NRDS) = 1 / (1 + e<sup>-LP</sup>)
+          </div>
+        </div>
+        <div>
+          <h4 style="font-size:0.88rem; margin-bottom:8px; color:#555;">变量 OR 值</h4>
+          <table style="font-size:0.82rem;">
+            <thead><tr><th>变量</th><th>β</th><th>OR</th><th>95% CI</th></tr></thead>
+            <tbody>
+              <tr><td>体重</td><td>0.7917</td><td>2.21</td><td>—</td></tr>
+              <tr><td>PS</td><td>2.0296</td><td>7.61</td><td>—</td></tr>
+              <tr><td>FIO₂</td><td>0.1398</td><td>1.15</td><td>—</td></tr>
+              <tr><td>WBC</td><td>0.1309</td><td>1.14</td><td>—</td></tr>
+              <tr><td>截距</td><td>-9.1269</td><td>—</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h4 style="font-size:0.88rem; margin-bottom:8px; color:#555;">数据来源</h4>
+          <ul style="font-size:0.82rem; color:var(--text-secondary); padding-left:18px; line-height:1.8;">
+            <li>122例新生儿临床回顾性数据</li>
+            <li>LASSO回归筛选变量</li>
+            <li>Logistic回归建模</li>
+            <li>Bootstrap 1000次内部验证</li>
+            <li>AUC = 0.9225 (95%CI: —)</li>
+            <li>Youden指数确定最佳截断值</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    <strong>⚠ 免责声明：</strong>本工具仅供临床科研参考和学术交流使用，<strong>不能替代专业医疗判断</strong>。<br>
+    所有预测结果基于122例回顾性数据建立的模型，外推至其他人群时需谨慎。<br>
+    临床决策应结合患者具体情况及其他检查结果综合判断。
+  </div>
+
+</div>
+
+<script>
+// ── Model constants ──
+const B0  = -9.1269;
+const B_WT  =  0.7917;
+const B_PS  =  2.0296;
+const B_FIO2 = 0.1398;
+const B_WBC =  0.1309;
+const CUTOFF  = 20.4;
+const MODEL_SENS = 96.0;
+const MODEL_SPEC = 75.0;
+
+// Derived from training set: prevalence ≈ 51/122 = 0.418
+const PREVALENCE = 51 / 122;
+
+// ── DOM refs ──
+function $(id) { return document.getElementById(id); }
+
+// ── Calculate ──
+function calculate() {
+  const wt  = parseFloat($('weight').value);
+  const ps  = parseInt(getPSValue());
+  const fio2 = parseFloat($('fio2').value);
+  const wbc = parseFloat($('wbc').value);
+
+  // Validation
+  let valid = true;
+  [{el:'weight',v:wt,lo:0.3,hi:8},{el:'fio2',v:fio2,lo:10,hi:110},{el:'wbc',v:wbc,lo:0.5,hi:60}].forEach(function(f) {
+    const input = $(f.el);
+    input.classList.remove('invalid');
+    if (isNaN(f.v)) { input.classList.add('invalid'); valid = false; }
+    else if (f.v < f.lo || f.v > f.hi) { input.classList.add('invalid'); }
+  });
+  if (isNaN(ps)) valid = false;
+  if (!valid) {
+    shakeElement($('result-card'));
+    return;
+  }
+
+  // Logistic regression
+  const lp = B0 + B_WT * wt + B_PS * ps + B_FIO2 * fio2 + B_WBC * wbc;
+  const prob = 1 / (1 + Math.exp(-lp));
+  const probPct = prob * 100;
+
+  // Risk level
+  let riskLabel, riskClass;
+  if (probPct >= CUTOFF) {
+    riskLabel = '高风险（≥ 截断值）';
+    riskClass = 'risk-high';
+  } else if (probPct >= CUTOFF * 0.5) {
+    riskLabel = '中风险';
+    riskClass = 'risk-moderate';
+  } else {
+    riskLabel = '低风险';
+    riskClass = 'risk-low';
+  }
+
+  // Update DOM
+  $('result-placeholder').style.display = 'none';
+  $('result-content').style.display = 'block';
+
+  $('prob-value').textContent = probPct.toFixed(1);
+  $('risk-label').textContent = riskLabel;
+  $('risk-label').className = 'risk-label ' + riskClass;
+
+  const gaugePct = Math.min(Math.max(probPct / 100, 0), 1) * 100;
+  $('gauge-marker').style.left = gaugePct + '%';
+  $('gauge-cutoff').style.left = '20.4%';
+
+  $('lp-value').textContent = lp.toFixed(3);
+
+  // Variable contributions
+  const contribs = [
+    { name: '体重', beta: B_WT, x: wt, contrib: B_WT * wt },
+    { name: 'PS', beta: B_PS, x: ps, contrib: B_PS * ps },
+    { name: 'FIO₂', beta: B_FIO2, x: fio2, contrib: B_FIO2 * fio2 },
+    { name: 'WBC', beta: B_WBC, x: wbc, contrib: B_WBC * wbc }
+  ];
+
+  const totalAbs = contribs.reduce(function(s, c) { return s + Math.abs(c.contrib); }, 0);
+  let contribHTML = '';
+  contribs.forEach(function(c) {
+    const abs = Math.abs(c.contrib);
+    const pct = totalAbs > 0 ? (abs / totalAbs * 100) : 0;
+    const sign = c.contrib >= 0 ? '+' : '';
+    contribHTML +=
+      '<div class="contrib-item">' +
+        '<span class="vname">' + c.name + '</span>' +
+        '<span class="vbar-bg"><span class="vbar-fill" style="width:' + pct + '%;"></span></span>' +
+        '<span class="vval">' + sign + c.contrib.toFixed(2) + '</span>' +
+      '</div>';
+  });
+  $('contrib-list').innerHTML = contribHTML;
+
+  // Estimated PPV / NPV (using Bayes with prevalence)
+  // PPV = sens*prev / (sens*prev + (1-spec)*(1-prev))
+  // NPV = spec*(1-prev) / (spec*(1-prev) + (1-sens)*prev)
+  const sens = MODEL_SENS / 100;
+  const spec = MODEL_SPEC / 100;
+  const prev = PREVALENCE;
+  const ppvEst = (sens * prev) / (sens * prev + (1 - spec) * (1 - prev));
+  const npvEst = (spec * (1 - prev)) / (spec * (1 - prev) + (1 - sens) * prev);
+
+  $('m-ppv').textContent = (ppvEst * 100).toFixed(1) + '%';
+  $('m-npv').textContent = (npvEst * 100).toFixed(1) + '%';
+
+  // Store for saving
+  $('result-card').dataset.lastResult = JSON.stringify({
+    wt: wt, ps: ps, fio2: fio2, wbc: wbc,
+    prob: probPct, lp: lp,
+    risk: riskLabel
+  });
+}
+
+// ── Save to history ──
+function saveRecord() {
+  const dataStr = $('result-card').dataset.lastResult;
+  if (!dataStr) { calculate(); return; }
+  const d = JSON.parse($('result-card').dataset.lastResult);
+
+  let history = [];
+  try {
+    history = JSON.parse(localStorage.getItem('nrds_history') || '[]');
+  } catch(e) { history = []; }
+
+  history.unshift({
+    time: new Date().toLocaleString('zh-CN'),
+    wt: d.wt, ps: d.ps, fio2: d.fio2, wbc: d.wbc,
+    prob: d.prob, risk: d.risk
+  });
+
+  // Keep max 50
+  if (history.length > 50) history = history.slice(0, 50);
+  localStorage.setItem('nrds_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  let history = [];
+  try {
+    history = JSON.parse(localStorage.getItem('nrds_history') || '[]');
+  } catch(e) { history = []; }
+
+  const tbody = $('history-body');
+  if (history.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" class="empty-state">暂无记录</td></tr>';
+    return;
+  }
+
+  let html = '';
+  history.forEach(function(r, i) {
+    const isHigh = r.prob >= CUTOFF;
+    const riskClass = isHigh ? 'risk-high' : (r.prob >= CUTOFF * 0.5 ? 'risk-moderate' : 'risk-low');
+    html += '<tr>' +
+      '<td>' + (i + 1) + '</td>' +
+      '<td style="font-size:0.78rem;color:#999;">' + r.time + '</td>' +
+      '<td>' + r.wt.toFixed(2) + '</td>' +
+      '<td>' + r.ps + '</td>' +
+      '<td>' + r.fio2.toFixed(1) + '</td>' +
+      '<td>' + r.wbc.toFixed(2) + '</td>' +
+      '<td><strong>' + r.prob.toFixed(1) + '%</strong></td>' +
+      '<td><span class="badge-sm ' + riskClass + '">' + r.risk + '</span></td>' +
+      '<td><button class="btn-outline" onclick="loadRecord(' + i + ')" style="font-size:0.7rem;padding:3px 8px;">加载</button></td>' +
+      '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+function loadRecord(idx) {
+  let history = JSON.parse(localStorage.getItem('nrds_history') || '[]');
+  const r = history[idx];
+  if (!r) return;
+  $('weight').value = r.wt;
+  $('fio2').value = r.fio2;
+  $('wbc').value = r.wbc;
+  if (r.ps === 1) { $('ps1').checked = true; } else { $('ps0').checked = true; }
+  calculate();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function clearHistory() {
+  if (confirm('确定要清空所有患者记录吗？此操作不可撤销。')) {
+    localStorage.removeItem('nrds_history');
+    renderHistory();
+  }
+}
+
+// ── Reset ──
+function resetForm() {
+  $('weight').value = '';
+  $('fio2').value = '';
+  $('wbc').value = '';
+  $('ps0').checked = true;
+  $('age').value = '';
+  $('apgar1').value = '';
+  $('apgar5').value = '';
+  // Clear sex & delivery radio state
+  const sexRadios = document.getElementsByName('sex');
+  for (let i = 0; i < sexRadios.length; i++) sexRadios[i].checked = false;
+  const delRadios = document.getElementsByName('delivery');
+  for (let i = 0; i < delRadios.length; i++) delRadios[i].checked = false;
+
+  $('result-placeholder').style.display = '';
+  $('result-content').style.display = 'none';
+  $('result-card').dataset.lastResult = '';
+
+  // Remove invalid highlights
+  document.querySelectorAll('input.invalid').forEach(function(el) { el.classList.remove('invalid'); });
+}
+
+// ── Helpers ──
+function getPSValue() {
+  if ($('ps1').checked) return 1;
+  return 0;
+}
+
+function shakeElement(el) {
+  el.style.animation = 'none';
+  el.offsetHeight; // reflow
+  el.style.animation = 'shake 0.4s ease';
+}
+
+// ── Live preview: recalculate on input change ──
+let calcTimeout;
+function debouncedCalculate() {
+  clearTimeout(calcTimeout);
+  calcTimeout = setTimeout(function() {
+    // Only auto-calc if all required fields have values
+    const wt = $('weight').value;
+    const fio2 = $('fio2').value;
+    const wbc = $('wbc').value;
+    if (wt !== '' && fio2 !== '' && wbc !== '') {
+      calculate();
+    }
+  }, 400);
+}
+
+['weight', 'fio2', 'wbc'].forEach(function(id) {
+  $(id).addEventListener('input', debouncedCalculate);
+});
+['ps0', 'ps1'].forEach(function(id) {
+  $(id).addEventListener('change', debouncedCalculate);
+});
+
+// ── Keyboard shortcut: Enter to calculate ──
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+    e.preventDefault();
+    calculate();
+  }
+});
+
+// ── Init ──
+renderHistory();
+
+// Add CSS animation for shake
+const shakeStyle = document.createElement('style');
+shakeStyle.textContent = '@keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 50%{transform:translateX(6px);} 75%{transform:translateX(-4px);} }';
+document.head.appendChild(shakeStyle);
+</script>
+
+</body>
+</html>
